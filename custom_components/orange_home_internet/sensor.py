@@ -17,6 +17,7 @@ from homeassistant.const import (
     EntityCategory,
     UnitOfDataRate,
     UnitOfInformation,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -43,7 +44,7 @@ class OrangeSensorDescription(SensorEntityDescription):
 class OrangePaceDescription(SensorEntityDescription):
     """A sensor that compares the peak usage with the limit."""
 
-    value: Callable[[Pace], str | float | None]
+    value: Callable[[Pace], str | int | float | None]
 
 
 def _offer(data: OrangeData, position: int) -> str | int | None:
@@ -160,7 +161,16 @@ def _amount(key: str, value: Callable[[Pace], float | None]) -> OrangePaceDescri
 
 PACE_SENSORS = (
     _percentage("peak_used_percentage", lambda pace: pace.used_percentage),
+    _amount("peak_remaining", lambda pace: pace.remaining),
     _percentage("period_progress", lambda pace: pace.period_progress),
+    OrangePaceDescription(
+        key="days_left",
+        translation_key="days_left",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.DAYS,
+        suggested_display_precision=0,
+        value=lambda pace: pace.days_left,
+    ),
     _amount("peak_allowance", lambda pace: pace.allowance),
     _amount("peak_difference", lambda pace: pace.difference),
     OrangePaceDescription(
@@ -194,7 +204,7 @@ class OrangePaceSensor(OrangeEntity, SensorEntity):
     entity_description: OrangePaceDescription
 
     @property
-    def native_value(self) -> str | float | None:
+    def native_value(self) -> str | int | float | None:
         """Return the value for today."""
         return self.entity_description.value(
             calculate_pace(

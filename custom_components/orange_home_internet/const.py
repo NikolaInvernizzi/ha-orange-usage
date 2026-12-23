@@ -17,6 +17,8 @@ LOGIN_WINDOW = timedelta(hours=24)
 # Orange returns no limit. Peak hours have one of 3 TB, off-peak hours have none.
 CONF_PEAK_LIMIT = "peak_limit"
 DEFAULT_PEAK_LIMIT = 3000
+# Peak time runs from this hour until midnight, Belgian time, every day.
+PEAK_START_HOUR = 17
 
 # Orange returns no speed, only the offer. These are the speeds (down, up, in
 # Mbit/s), region and connection type that the customer zone shows per offer.

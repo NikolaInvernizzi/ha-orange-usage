@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import LoginLimiter, OrangeConfigEntry, OrangeCoordinator
 
-PLATFORMS = [Platform.NUMBER, Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: OrangeConfigEntry) -> bool:

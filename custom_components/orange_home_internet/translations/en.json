@@ -106,11 +106,22 @@
           "ahead": "Ahead of schedule",
           "within": "Within schedule"
         }
+      },
+      "peak_remaining": {
+        "name": "Peak data left"
+      },
+      "days_left": {
+        "name": "Days left in period"
       }
     },
     "number": {
       "peak_limit": {
         "name": "Peak limit"
+      }
+    },
+    "binary_sensor": {
+      "peak_time": {
+        "name": "Peak time now"
       }
     }
   }

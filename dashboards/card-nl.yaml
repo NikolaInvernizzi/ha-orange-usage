@@ -1,0 +1,46 @@
+type: vertical-stack
+cards:
+  - type: horizontal-stack
+    cards:
+      - type: gauge
+        entity: sensor.orange_home_internet_limiet_piekuren_verbruikt
+        name: Limiet piekuren
+        min: 0
+        max: 100
+        severity:
+          green: 0
+          yellow: 75
+          red: 90
+      - type: gauge
+        entity: sensor.orange_home_internet_voortgang_periode
+        name: Voortgang periode
+        min: 0
+        max: 100
+  - type: entities
+    title: Piekuren
+    entities:
+      - entity: binary_sensor.orange_home_internet_nu_piekuren
+        name: Nu piekuren
+      - entity: sensor.orange_home_internet_tempo_piekuren
+        name: Tempo piekuren
+      - entity: sensor.orange_home_internet_verbruik_piekuren
+        name: Verbruik piekuren
+      - entity: sensor.orange_home_internet_beschikbaar_piekuren_tot_nu
+        name: Beschikbaar piekuren tot nu
+      - entity: sensor.orange_home_internet_resterend_piekuren
+        name: Resterend piekuren
+      - entity: number.orange_home_internet_limiet_piekuren
+        name: Limiet piekuren
+  - type: entities
+    title: Deze periode
+    entities:
+      - entity: sensor.orange_home_internet_verbruik
+        name: Verbruik
+      - entity: sensor.orange_home_internet_verbruik_daluren
+        name: Verbruik daluren
+      - entity: sensor.orange_home_internet_resterende_dagen_periode
+        name: Resterende dagen periode
+      - entity: sensor.orange_home_internet_einde_periode
+        name: Einde periode
+      - entity: sensor.orange_home_internet_laatst_bijgewerkt_door_orange
+        name: Laatst bijgewerkt door Orange

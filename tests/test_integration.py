@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 import json
+from pathlib import Path
+import re
 
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, STATE_UNAVAILABLE
@@ -64,6 +66,8 @@ async def test_sensors(hass, entry, freezer) -> None:
         "peak_allowance_so_far": ("1500.0", "GB"),
         "peak_difference_from_allowance": ("-1226.91", "GB"),
         "peak_pace": ("within", None),
+        "peak_data_left": ("2726.91", "GB"),
+        "days_left_in_period": ("15", "d"),
     }
     states = {
         state.entity_id.removeprefix("sensor.orange_home_internet_"): (
@@ -106,6 +110,30 @@ async def test_other_limit(hass, entry, fake, freezer) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert float(hass.states.get(limit).state) == 500
+
+
+async def test_peak_time_follows_the_clock(hass, entry, freezer) -> None:
+    """The sensor changes at 17:00 and at midnight, without waiting for Orange."""
+    freezer.move_to("2026-12-09 16:50:00+01:00")
+    await _setup(hass, entry)
+    peak = "binary_sensor.orange_home_internet_peak_time_now"
+    assert hass.states.get(peak).state == "off"
+    await _later(hass, freezer, timedelta(minutes=10, seconds=1))
+    assert hass.states.get(peak).state == "on"
+    await _later(hass, freezer, timedelta(hours=7))
+    assert hass.states.get(peak).state == "off"
+
+
+@pytest.mark.parametrize("language", ["en", "nl"])
+async def test_dashboard_card(hass, entry, language) -> None:
+    """Every entity on the card exists."""
+    hass.config.language = language
+    await _setup(hass, entry)
+    folder = Path(__file__).parent.parent / "dashboards"
+    card = (folder / f"card-{language}.yaml").read_text()
+    entities = re.findall(r"entity: (\S+)", card)
+    assert len(entities) > 8
+    assert [item for item in entities if hass.states.get(item) is None] == []
 
 
 async def test_unknown_offer(hass, entry, fake) -> None:

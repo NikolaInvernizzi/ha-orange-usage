@@ -106,11 +106,22 @@
           "ahead": "Voor op schema",
           "within": "Binnen schema"
         }
+      },
+      "peak_remaining": {
+        "name": "Resterend piekuren"
+      },
+      "days_left": {
+        "name": "Resterende dagen periode"
       }
     },
     "number": {
       "peak_limit": {
         "name": "Limiet piekuren"
+      }
+    },
+    "binary_sensor": {
+      "peak_time": {
+        "name": "Nu piekuren"
       }
     }
   }

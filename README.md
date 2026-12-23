@@ -26,10 +26,14 @@ Orange does not send a limit. The integration uses 3 TB (3000 GB) for peak hours
 | --- | --- |
 | Peak limit (you can change it) | 3000 GB |
 | Peak limit used | 53.3% |
+| Peak data left | 1400 GB |
 | Period progress | 50% |
+| Days left in period | 15, not counting today |
 | Peak allowance so far | 1500 GB, the limit spread evenly over the period |
 | Peak difference from allowance | 100 GB. A negative number means you used less than the allowance. |
 | Peak pace | "Ahead of schedule" when you used more than the allowance, else "Within schedule" |
+
+**Peak time now** is on from 17:00 until midnight, Belgian time, every day.
 
 The period progress counts today as a full day. The usage can be up to 6 hours old, so the comparison is a little on the low side.
 
@@ -46,6 +50,15 @@ You need Home Assistant 2026.3 or newer.
 **By hand:** copy the folder `custom_components/orange_home_internet` to `custom_components` in your Home Assistant configuration folder and restart.
 
 Then go to **Settings > Devices & services > Add integration** and search for **Orange Belgium Home Internet**.
+
+## Dashboard card
+
+The folder [dashboards](dashboards) has a ready-made card that needs no extra downloads. On your dashboard, choose **Add card > Manual** and paste one of these files:
+
+- [card-en.yaml](dashboards/card-en.yaml) if Home Assistant was in English when you added the integration
+- [card-nl.yaml](dashboards/card-nl.yaml) if it was in Dutch
+
+If the card says that an entity was not found, choose that entity again in the card editor.
 
 ## Your login
 

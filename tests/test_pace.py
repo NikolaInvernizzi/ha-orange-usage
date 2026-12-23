@@ -7,7 +7,11 @@ from datetime import datetime
 import pytest
 
 from custom_components.orange_home_internet.api import OrangeData
-from custom_components.orange_home_internet.pace import calculate_pace
+from custom_components.orange_home_internet.pace import (
+    calculate_pace,
+    is_peak_time,
+    next_peak_change,
+)
 
 
 def _data(used_peak: float | None = 300, period: bool = True) -> OrangeData:
@@ -55,3 +59,30 @@ def test_missing_values() -> None:
     pace = calculate_pace(_data(period=False), 3000, now)
     assert (pace.period_progress, pace.allowance, pace.status) == (None, None, None)
     assert pace.used_percentage == 10
+
+
+def test_days_and_data_left() -> None:
+    """Today is not a day left, and data left does not go below zero."""
+    now = datetime.fromisoformat("2026-12-09T12:00:00+01:00")
+    pace = calculate_pace(_data(1600), 3000, now)
+    assert (pace.days_left, pace.remaining) == (15, 1400)
+    assert calculate_pace(_data(3100), 3000, now).remaining == 0
+
+
+@pytest.mark.parametrize(
+    ("now", "peak", "change"),
+    [
+        ("2026-12-09T16:59:59+01:00", False, "2026-12-09T17:00:00+01:00"),
+        ("2026-12-09T17:00:00+01:00", True, "2026-12-10T00:00:00+01:00"),
+        ("2026-12-09T23:59:59+01:00", True, "2026-12-10T00:00:00+01:00"),
+        ("2026-12-10T00:00:00+01:00", False, "2026-12-10T17:00:00+01:00"),
+        ("2026-07-01T14:59:00+00:00", False, "2026-07-01T17:00:00+02:00"),
+        ("2026-10-24T20:00:00+02:00", True, "2026-10-25T00:00:00+02:00"),
+        ("2026-10-25T00:30:00+02:00", False, "2026-10-25T17:00:00+01:00"),
+    ],
+)
+def test_peak_time(now, peak, change) -> None:
+    """Peak time follows Belgian time, also when the clocks change."""
+    now = datetime.fromisoformat(now)
+    assert is_peak_time(now) is peak
+    assert next_peak_change(now) == datetime.fromisoformat(change)
