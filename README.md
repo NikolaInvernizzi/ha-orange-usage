@@ -18,7 +18,20 @@ It is not made or supported by Orange. It uses the same data services as the Ora
 | Maximum download and upload speed, region, connection type | Orange sends only a plan code. The values come from a list per plan and are not measurements. |
 | Customer number, Easy Switch ID, FCL ID | Off by default, because they identify your account |
 
-There is no sensor for a limit or percentage. Orange sent no limit for the unlimited plan this was made with.
+### Peak limit
+
+Orange does not send a limit. The integration uses 3 TB (3000 GB) for peak hours and no limit for off-peak hours. You can change the limit in Home Assistant with the **Peak limit** entity, also from a dashboard or automation. The other sensors follow at once.
+
+| Entity | Example on day 15 of 30, with 1600 GB used in peak hours |
+| --- | --- |
+| Peak limit (you can change it) | 3000 GB |
+| Peak limit used | 53.3% |
+| Period progress | 50% |
+| Peak allowance so far | 1500 GB, the limit spread evenly over the period |
+| Peak difference from allowance | 100 GB. A negative number means you used less than the allowance. |
+| Peak pace | "Ahead of schedule" when you used more than the allowance, else "Within schedule" |
+
+The period progress counts today as a full day. The usage can be up to 6 hours old, so the comparison is a little on the low side.
 
 ## Install
 

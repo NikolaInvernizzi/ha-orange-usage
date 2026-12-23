@@ -24,6 +24,8 @@ from .api import (
 )
 from .const import (
     BLOCKED_INTERVAL,
+    CONF_PEAK_LIMIT,
+    DEFAULT_PEAK_LIMIT,
     DOMAIN,
     LOGIN_SPACING,
     LOGIN_WINDOW,
@@ -138,6 +140,11 @@ class OrangeCoordinator(DataUpdateCoordinator[OrangeData]):
         self.client = create_client(
             hass, entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD], self.limiter
         )
+
+    @property
+    def peak_limit(self) -> float:
+        """Return the limit that the user chose, or 3 TB."""
+        return self.config_entry.options.get(CONF_PEAK_LIMIT, DEFAULT_PEAK_LIMIT)
 
     async def _async_update_data(self) -> OrangeData:
         if self._refused:

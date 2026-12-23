@@ -40,8 +40,9 @@ async def _later(hass, freezer, delay: timedelta) -> None:
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
-async def test_sensors(hass, entry) -> None:
+async def test_sensors(hass, entry, freezer) -> None:
     """All sensors have the right value and unit."""
+    freezer.move_to("2026-12-09 12:00:00+01:00")
     await _setup(hass, entry)
     assert entry.state is ConfigEntryState.LOADED
     expected = {
@@ -58,6 +59,11 @@ async def test_sensors(hass, entry) -> None:
         "region": ("north", None),
         "connection_type": ("cable", None),
         "modem": ("Modem 3", None),
+        "peak_limit_used": ("9.103", "%"),
+        "period_progress": ("50.0", "%"),
+        "peak_allowance_so_far": ("1500.0", "GB"),
+        "peak_difference_from_allowance": ("-1226.91", "GB"),
+        "peak_pace": ("within", None),
     }
     states = {
         state.entity_id.removeprefix("sensor.orange_home_internet_"): (
@@ -79,6 +85,27 @@ async def test_sensors(hass, entry) -> None:
         f"{LINE_ID}_fcl_id",
     ]
     assert hass.states.get(USED).attributes["last_reset"].startswith("2026-11-25")
+
+
+async def test_other_limit(hass, entry, fake, freezer) -> None:
+    """A new limit shows at once, without another login."""
+    freezer.move_to("2026-12-09 12:00:00+01:00")
+    await _setup(hass, entry)
+    calls = fake.calls.total()
+    limit = "number.orange_home_internet_peak_limit"
+    assert hass.states.get(limit).state == "3000"
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": limit, "value": 500}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert float(hass.states.get(limit).state) == 500
+    prefix = "sensor.orange_home_internet_peak_"
+    assert hass.states.get(f"{prefix}allowance_so_far").state == "250.0"
+    assert hass.states.get(f"{prefix}pace").state == "ahead"
+    assert fake.calls.total() == calls
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert float(hass.states.get(limit).state) == 500
 
 
 async def test_unknown_offer(hass, entry, fake) -> None:

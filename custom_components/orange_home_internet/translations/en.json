@@ -87,6 +87,30 @@
       },
       "fcl_id": {
         "name": "FCL ID"
+      },
+      "peak_used_percentage": {
+        "name": "Peak limit used"
+      },
+      "period_progress": {
+        "name": "Period progress"
+      },
+      "peak_allowance": {
+        "name": "Peak allowance so far"
+      },
+      "peak_difference": {
+        "name": "Peak difference from allowance"
+      },
+      "peak_status": {
+        "name": "Peak pace",
+        "state": {
+          "ahead": "Ahead of schedule",
+          "within": "Within schedule"
+        }
+      }
+    },
+    "number": {
+      "peak_limit": {
+        "name": "Peak limit"
       }
     }
   }

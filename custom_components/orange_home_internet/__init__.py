@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import LoginLimiter, OrangeConfigEntry, OrangeCoordinator
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.NUMBER, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: OrangeConfigEntry) -> bool:
@@ -16,7 +16,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: OrangeConfigEntry) -> bo
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(_async_options_changed))
     return True
+
+
+async def _async_options_changed(hass: HomeAssistant, entry: OrangeConfigEntry) -> None:
+    """Show a new limit at once. A reload would cost a login."""
+    entry.runtime_data.async_update_listeners()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: OrangeConfigEntry) -> bool:

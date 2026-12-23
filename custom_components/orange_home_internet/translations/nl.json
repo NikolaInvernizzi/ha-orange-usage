@@ -87,6 +87,30 @@
       },
       "fcl_id": {
         "name": "FCL ID"
+      },
+      "peak_used_percentage": {
+        "name": "Limiet piekuren verbruikt"
+      },
+      "period_progress": {
+        "name": "Voortgang periode"
+      },
+      "peak_allowance": {
+        "name": "Beschikbaar piekuren tot nu"
+      },
+      "peak_difference": {
+        "name": "Verschil met beschikbaar piekuren"
+      },
+      "peak_status": {
+        "name": "Tempo piekuren",
+        "state": {
+          "ahead": "Voor op schema",
+          "within": "Binnen schema"
+        }
+      }
+    },
+    "number": {
+      "peak_limit": {
+        "name": "Limiet piekuren"
       }
     }
   }

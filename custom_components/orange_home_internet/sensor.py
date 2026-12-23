@@ -12,15 +12,21 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfDataRate, UnitOfInformation
+from homeassistant.const import (
+    PERCENTAGE,
+    EntityCategory,
+    UnitOfDataRate,
+    UnitOfInformation,
+)
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .api import OrangeData
-from .const import DOMAIN, OFFERS
-from .coordinator import OrangeConfigEntry, OrangeCoordinator
+from .const import OFFERS
+from .coordinator import OrangeConfigEntry
+from .entity import OrangeEntity
+from .pace import Pace, calculate_pace
 
 PARALLEL_UPDATES = 0
 
@@ -31,6 +37,13 @@ class OrangeSensorDescription(SensorEntityDescription):
 
     value: Callable[[OrangeData], str | int | float | datetime | None]
     resets_each_period: bool = False
+
+
+@dataclass(frozen=True, kw_only=True)
+class OrangePaceDescription(SensorEntityDescription):
+    """A sensor that compares the peak usage with the limit."""
+
+    value: Callable[[Pace], str | float | None]
 
 
 def _offer(data: OrangeData, position: int) -> str | int | None:
@@ -121,38 +134,79 @@ SENSORS = (
 )
 
 
+def _percentage(
+    key: str, value: Callable[[Pace], float | None]
+) -> OrangePaceDescription:
+    return OrangePaceDescription(
+        key=key,
+        translation_key=key,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value=value,
+    )
+
+
+def _amount(key: str, value: Callable[[Pace], float | None]) -> OrangePaceDescription:
+    return OrangePaceDescription(
+        key=key,
+        translation_key=key,
+        device_class=SensorDeviceClass.DATA_SIZE,
+        native_unit_of_measurement=UnitOfInformation.GIGABYTES,
+        suggested_display_precision=2,
+        value=value,
+    )
+
+
+PACE_SENSORS = (
+    _percentage("peak_used_percentage", lambda pace: pace.used_percentage),
+    _percentage("period_progress", lambda pace: pace.period_progress),
+    _amount("peak_allowance", lambda pace: pace.allowance),
+    _amount("peak_difference", lambda pace: pace.difference),
+    OrangePaceDescription(
+        key="peak_status",
+        translation_key="peak_status",
+        device_class=SensorDeviceClass.ENUM,
+        options=["ahead", "within"],
+        value=lambda pace: pace.status,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: OrangeConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Add the sensors of one account."""
+    coordinator = entry.runtime_data
     async_add_entities(
-        OrangeSensor(entry.runtime_data, description) for description in SENSORS
+        [
+            *(OrangeSensor(coordinator, description) for description in SENSORS),
+            *(OrangePaceSensor(coordinator, item) for item in PACE_SENSORS),
+        ]
     )
 
 
-class OrangeSensor(CoordinatorEntity[OrangeCoordinator], SensorEntity):
+class OrangePaceSensor(OrangeEntity, SensorEntity):
+    """One value that follows from the limit and the date."""
+
+    entity_description: OrangePaceDescription
+
+    @property
+    def native_value(self) -> str | float | None:
+        """Return the value for today."""
+        return self.entity_description.value(
+            calculate_pace(
+                self.coordinator.data, self.coordinator.peak_limit, dt_util.utcnow()
+            )
+        )
+
+
+class OrangeSensor(OrangeEntity, SensorEntity):
     """One value from the Orange customer zone."""
 
-    _attr_has_entity_name = True
     entity_description: OrangeSensorDescription
-
-    def __init__(
-        self, coordinator: OrangeCoordinator, description: OrangeSensorDescription
-    ) -> None:
-        """Create the sensor."""
-        super().__init__(coordinator)
-        entry = coordinator.config_entry
-        self.entity_description = description
-        self._attr_unique_id = f"{entry.unique_id}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.unique_id or entry.entry_id)},
-            name="Orange home internet",
-            manufacturer="Orange Belgium",
-            entry_type=DeviceEntryType.SERVICE,
-            configuration_url="https://e-services.orange.be/nl/overview",
-        )
 
     @property
     def native_value(self) -> str | int | float | datetime | None:
