@@ -1,5 +1,8 @@
 # Orange Belgium home internet usage for Home Assistant
 
+> [!NOTE]
+> **This is a personal project.** I made it for my own home, and it is only public because Home Assistant needs that to install it. You are welcome to look around, use it or make your own copy, but please don't expect maintenance or support. I won't be handling issues or accepting pull requests. Thank you for understanding!
+
 A Home Assistant integration that shows the data usage of your Orange Belgium home internet. It uses the exact number from your Orange account.
 
 It is not made or supported by Orange. It uses the same data services as the Orange customer zone, so it can stop working when Orange changes its website.
