@@ -140,10 +140,19 @@ async def test_unknown_offer(hass, entry, fake) -> None:
     """A plan without known speeds shows unknown, not a guess."""
     fake.status["api.orange.be/api/bff/b2c-selfcare/v1/getModemVersion"] = 500
     fake.subscriptions[1]["bOffer"] = []
+    fake.subscriptions[1]["offerId"] = "CO999999"
     await _setup(hass, entry)
     speed = hass.states.get("sensor.orange_home_internet_maximum_download_speed")
     assert speed.state == "unknown"
     assert hass.states.get(USED).state == "551.25"
+
+
+async def test_offer_without_plan_code(hass, entry, fake) -> None:
+    """The offer itself is enough when its speed is known."""
+    fake.subscriptions[1]["bOffer"] = []
+    await _setup(hass, entry)
+    speed = hass.states.get("sensor.orange_home_internet_maximum_download_speed")
+    assert speed.state == "500"
 
 
 async def test_hourly_update(hass, entry, fake, freezer) -> None:
@@ -296,6 +305,8 @@ async def test_diagnostics_are_safe(hass, entry, fake) -> None:
     result = json.dumps(await async_get_config_entry_diagnostics(hass, entry))
     assert '"used": 551.25' in result
     assert '"logins_last_24_hours": 1' in result
+    assert '"offerId": "str"' in result
+    assert '"AO005006": "bOffer[].priceAlterationData[].id"' in result
     for private in (USERNAME, PASSWORD, CUSTOMER_ID, LINE_ID, MSISDN, *fake.tokens):
         assert private not in result
 

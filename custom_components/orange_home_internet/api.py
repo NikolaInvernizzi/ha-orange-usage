@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import base64
 import binascii
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from html.parser import HTMLParser
 import json
@@ -104,7 +104,7 @@ class OrangeData:
     orange_updated: datetime | None
     plan: str | None = None
     offer_id: str | None = None
-    plan_codes: tuple[str, ...] = ()
+    product_codes: dict[str, str] = field(default_factory=dict)
     price: float | None = None
     modem: str | None = None
     customer_number: str | None = None
@@ -227,15 +227,39 @@ def line_id_from_msisdn(msisdn: str) -> str:
     return "32" + msisdn[1:]
 
 
-def plan_codes(subscription: dict[str, Any]) -> tuple[str, ...]:
-    """Return the ids of the price items, one of which stands for the plan."""
-    return tuple(
-        str(item["id"])
-        for offer in subscription.get("bOffer") or []
-        if isinstance(offer, dict)
-        for item in offer.get("priceAlterationData") or []
-        if isinstance(item, dict) and re.fullmatch(r"AO\d{6}", str(item.get("id")))
-    )
+def product_codes(value: Any, path: str = "") -> dict[str, str]:
+    """Return every product code (like AO005006) in an answer and where it is."""
+    found: dict[str, str] = {}
+    if isinstance(value, dict):
+        for name, item in value.items():
+            for code, place in product_codes(item, f"{path}.{name}").items():
+                found.setdefault(code, place)
+    elif isinstance(value, list):
+        for item in value:
+            for code, place in product_codes(item, f"{path}[]").items():
+                found.setdefault(code, place)
+    elif isinstance(value, str):
+        for code in re.findall(r"(?<![A-Za-z0-9])[A-Z]{2}\d{6}(?!\d)", value):
+            found.setdefault(code, path.lstrip("."))
+    return found
+
+
+def field_names(value: Any) -> Any:
+    """Return the shape of an answer: names and types, never values."""
+    if isinstance(value, dict):
+        return {
+            re.sub(r"\S*\d{4,}\S*", "<id>", str(name)): field_names(item)
+            for name, item in value.items()
+        }
+    if isinstance(value, list):
+        merged: dict[str, Any] = {}
+        for item in value:
+            shape = field_names(item)
+            if not isinstance(shape, dict):
+                return [shape]
+            merged.update({name: item for name, item in shape.items() if item})
+        return [merged] if merged else []
+    return type(value).__name__
 
 
 def monthly_price(subscription: dict[str, Any]) -> float | None:
@@ -275,6 +299,8 @@ class OrangeClient:
         self._api_keys: list[str] = []
         self._modem: str | None = None
         self._customer: dict[str, Any] | None = None
+        # Names and types in the subscriptions answer, for the diagnostics.
+        self.answer_shape: Any = None
 
     @property
     def login_details(self) -> dict[str, Any]:
@@ -428,7 +454,7 @@ class OrangeClient:
             orange_updated=_timestamp(usage.get("BBUsageUpdateDate")),
             plan=plan.split("+")[0] if isinstance(plan, str) else None,
             offer_id=offer_id,
-            plan_codes=plan_codes(subscription),
+            product_codes=product_codes(subscription),
             price=monthly_price(subscription),
             modem=self._modem,
             customer_number=customer.get("customerAccountId"),
@@ -447,6 +473,7 @@ class OrangeClient:
                 sorted(self._fields),
             )
             raise
+        self.answer_shape = field_names(answer)
         subscriptions = answer.get("subscriptions")
         if not isinstance(subscriptions, list):
             raise OrangeResponseError("Orange returned no list of subscriptions")

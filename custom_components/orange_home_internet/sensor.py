@@ -48,7 +48,8 @@ class OrangePaceDescription(SensorEntityDescription):
 
 
 def _offer(data: OrangeData, position: int) -> str | int | None:
-    offer = next((OFFERS[code] for code in data.plan_codes if code in OFFERS), None)
+    codes = (*data.product_codes, data.offer_id)
+    offer = next((OFFERS[code] for code in codes if code in OFFERS), None)
     return offer[position] if offer else None
 
 
