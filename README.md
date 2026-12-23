@@ -56,7 +56,7 @@ Copy the folder `custom_components/orange_home_internet` to `custom_components` 
 
 ### Add your account
 
-Then go to **Settings > Devices & services > Add integration** and search for **Orange Belgium Home Internet**.
+Go to **Settings > Devices & services > Add integration** and search for **Orange Belgium Home Internet**.
 
 ## Dashboard card
 
