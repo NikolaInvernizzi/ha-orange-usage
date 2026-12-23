@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime
 
 import pytest
@@ -21,22 +22,24 @@ def _data(used_peak: float | None = 300, period: bool = True) -> OrangeData:
 
 
 @pytest.mark.parametrize(
-    ("now", "progress"),
+    ("now", "progress", "allowance"),
     [
-        ("2026-11-24T12:00:00+01:00", 0),
-        ("2026-11-25T00:00:00+01:00", 100 / 30),
-        ("2026-12-06T09:00:00+01:00", 40),
-        ("2026-12-09T23:59:00+01:00", 50),
-        ("2026-12-09T23:30:00+00:00", 1600 / 30),
-        ("2026-12-24T23:59:59+01:00", 100),
-        ("2026-12-26T12:00:00+01:00", 100),
+        ("2026-11-24T18:00:00+01:00", 0, 0),
+        ("2026-11-25T00:00:00+01:00", 100 / 30, 0),
+        ("2026-12-06T16:59:00+01:00", 40, 1100),
+        ("2026-12-06T17:00:00+01:00", 40, 1100 + 100 / 7),
+        ("2026-12-06T20:30:00+01:00", 40, 1100 + 400 / 7),
+        ("2026-12-09T23:59:00+01:00", 50, 1500),
+        ("2026-12-09T23:30:00+00:00", 1600 / 30, 1500),
+        ("2026-12-24T23:59:59+01:00", 100, 3000),
+        ("2026-12-26T12:00:00+01:00", 100, 3000),
     ],
 )
-def test_progress(now, progress) -> None:
-    """Days count in Belgian time and stay within the period."""
+def test_progress(now, progress, allowance) -> None:
+    """Progress goes by the day and the allowance by the peak hour."""
     pace = calculate_pace(_data(), 3000, datetime.fromisoformat(now))
     assert pace.period_progress == pytest.approx(progress)
-    assert pace.allowance == pytest.approx(30 * progress)
+    assert pace.allowance == pytest.approx(allowance)
 
 
 @pytest.mark.parametrize(
@@ -45,10 +48,18 @@ def test_progress(now, progress) -> None:
 )
 def test_status(used, difference, status) -> None:
     """Exactly on schedule is not ahead."""
-    now = datetime.fromisoformat("2026-12-09T12:00:00+01:00")
+    now = datetime.fromisoformat("2026-12-09T23:00:00+01:00")
     pace = calculate_pace(_data(used), 3000, now)
     assert (pace.difference, pace.status) == (difference, status)
     assert pace.used_percentage == pytest.approx(used / 30)
+
+
+def test_compares_with_the_moment_of_the_usage() -> None:
+    """Old usage is not compared with the allowance of now."""
+    now = datetime.fromisoformat("2026-12-09T23:00:00+01:00")
+    updated = datetime.fromisoformat("2026-12-09T16:00:00+01:00")
+    pace = calculate_pace(replace(_data(1450), orange_updated=updated), 3000, now)
+    assert (pace.allowance, pace.difference, pace.status) == (1500, 50, "ahead")
 
 
 def test_missing_values() -> None:

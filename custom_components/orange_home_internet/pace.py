@@ -59,18 +59,42 @@ def period_day(data: OrangeData, now: datetime) -> tuple[int, int] | None:
     return min(max(day, 0), days), days
 
 
+def allowed_share(data: OrangeData, now: datetime) -> float | None:
+    """Return which part of the peak limit the period allows so far.
+
+    Every day gets an equal part, spread over its peak hours. The current hour
+    counts as a full hour.
+    """
+    today = period_day(data, now)
+    if today is None or data.period_end is None:
+        return None
+    day, days = today
+    if day == 0:
+        return 0
+    if now > data.period_end:
+        return 1
+    hours = max(now.astimezone(BELGIUM).hour - PEAK_START_HOUR + 1, 0)
+    return (day - 1 + hours / (24 - PEAK_START_HOUR)) / days
+
+
 def calculate_pace(data: OrangeData, limit: float, now: datetime) -> Pace:
     """Compare the peak usage with the limit."""
     today = period_day(data, now)
     # Today counts as a full day: day 15 of 30 is 50%, with 15 days left.
     progress = None if today is None else today[0] / today[1] * 100
     used = data.used_peak
-    allowance = None if progress is None else limit * progress / 100
+    share = allowed_share(data, now)
+    allowance = None if share is None else limit * share
+    # The usage can be hours old, so compare it with the allowance of that moment.
+    measured = min(data.orange_updated or now, now)
+    share_then = allowed_share(data, measured)
     return Pace(
         used_percentage=None if used is None else used / limit * 100,
         remaining=None if used is None else max(limit - used, 0),
         days_left=None if today is None else today[1] - today[0],
         period_progress=progress,
         allowance=allowance,
-        difference=None if used is None or allowance is None else used - allowance,
+        difference=None
+        if used is None or share_then is None
+        else used - limit * share_then,
     )

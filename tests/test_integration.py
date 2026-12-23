@@ -44,7 +44,7 @@ async def _later(hass, freezer, delay: timedelta) -> None:
 
 async def test_sensors(hass, entry, freezer) -> None:
     """All sensors have the right value and unit."""
-    freezer.move_to("2026-12-09 12:00:00+01:00")
+    freezer.move_to("2026-12-09 23:10:00+01:00")
     await _setup(hass, entry)
     assert entry.state is ConfigEntryState.LOADED
     expected = {
@@ -93,7 +93,7 @@ async def test_sensors(hass, entry, freezer) -> None:
 
 async def test_other_limit(hass, entry, fake, freezer) -> None:
     """A new limit shows at once, without another login."""
-    freezer.move_to("2026-12-09 12:00:00+01:00")
+    freezer.move_to("2026-12-09 23:10:00+01:00")
     await _setup(hass, entry)
     calls = fake.calls.total()
     limit = "number.orange_home_internet_peak_limit"
@@ -110,6 +110,18 @@ async def test_other_limit(hass, entry, fake, freezer) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert float(hass.states.get(limit).state) == 500
+
+
+async def test_allowance_grows_every_peak_hour(hass, entry, fake, freezer) -> None:
+    """The allowance follows the clock without asking Orange anything."""
+    freezer.move_to("2026-12-09 16:59:50+01:00")
+    await _setup(hass, entry)
+    allowance = "sensor.orange_home_internet_peak_allowance_so_far"
+    assert float(hass.states.get(allowance).state) == 1400
+    calls = fake.calls.total()
+    await _later(hass, freezer, timedelta(seconds=11))
+    assert float(hass.states.get(allowance).state) == pytest.approx(1400 + 100 / 7)
+    assert fake.calls.total() == calls
 
 
 async def test_peak_time_follows_the_clock(hass, entry, freezer) -> None:
