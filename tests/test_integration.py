@@ -139,7 +139,7 @@ async def test_dashboard_card(hass, entry, language) -> None:
 async def test_unknown_offer(hass, entry, fake) -> None:
     """A plan without known speeds shows unknown, not a guess."""
     fake.status["api.orange.be/api/bff/b2c-selfcare/v1/getModemVersion"] = 500
-    fake.subscriptions[1]["offerId"] = "AO999999"
+    fake.subscriptions[1]["bOffer"] = []
     await _setup(hass, entry)
     speed = hass.states.get("sensor.orange_home_internet_maximum_download_speed")
     assert speed.state == "unknown"

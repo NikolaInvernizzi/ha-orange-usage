@@ -7,7 +7,7 @@ A Home Assistant integration that shows the data usage of your Orange Belgium ho
 
 It is not made or supported by Orange. It uses the same data services as the Orange customer zone, so it can stop working when Orange changes its website.
 
-> **First version:** the tests run against a simulated Orange website. It has not logged in to the real one from Home Assistant yet.
+> **Early version:** it works with one real account (Livebox Up). The automatic tests run against a simulated Orange website.
 
 ## Sensors
 

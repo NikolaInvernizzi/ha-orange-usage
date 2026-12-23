@@ -45,7 +45,8 @@ async def test_reads_everything(client, fake) -> None:
     assert data.period_start.isoformat() == "2026-11-25T00:00:00+01:00"
     assert data.period_end.isoformat() == "2026-12-24T23:59:59+01:00"
     assert data.orange_updated.isoformat() == "2026-12-23T17:30:52+01:00"
-    assert (data.plan, data.offer_id, data.price) == ("Livebox Up", "AO005006", 62)
+    assert (data.plan, data.offer_id, data.price) == ("Livebox Up", "CO000501", 62)
+    assert data.plan_codes == ("AO005006",)
     assert (data.modem, data.line_id) == ("Modem 3", LINE_ID)
     assert (data.customer_number, data.fcl_id) == (CUSTOMER_ID, MSISDN)
     assert fake.last_form == {
