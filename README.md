@@ -102,3 +102,7 @@ This needs Python 3.14.
 ## Credits
 
 [myTselection/orange](https://github.com/myTselection/orange), an integration for Orange Belgium mobile subscriptions, showed how the login form works.
+
+## License
+
+[MIT](LICENSE)
