@@ -1,0 +1,46 @@
+type: vertical-stack
+cards:
+  - type: horizontal-stack
+    cards:
+      - type: gauge
+        entity: sensor.orange_home_internet_peak_limit_used
+        name: Peak limit used
+        min: 0
+        max: 100
+        severity:
+          green: 0
+          yellow: 75
+          red: 90
+      - type: gauge
+        entity: sensor.orange_home_internet_period_progress
+        name: Period progress
+        min: 0
+        max: 100
+  - type: entities
+    title: Peak hours
+    entities:
+      - entity: binary_sensor.orange_home_internet_peak_time_now
+        name: Peak time now
+      - entity: sensor.orange_home_internet_peak_pace
+        name: Peak pace
+      - entity: sensor.orange_home_internet_data_used_peak
+        name: Data used peak
+      - entity: sensor.orange_home_internet_peak_allowance_so_far
+        name: Peak allowance so far
+      - entity: sensor.orange_home_internet_peak_data_left
+        name: Peak data left
+      - entity: number.orange_home_internet_peak_limit
+        name: Peak limit
+  - type: entities
+    title: This period
+    entities:
+      - entity: sensor.orange_home_internet_data_used
+        name: Data used
+      - entity: sensor.orange_home_internet_data_used_off_peak
+        name: Data used off-peak
+      - entity: sensor.orange_home_internet_days_left_in_period
+        name: Days left in period
+      - entity: sensor.orange_home_internet_period_end
+        name: Period end
+      - entity: sensor.orange_home_internet_last_updated_by_orange
+        name: Last updated by Orange

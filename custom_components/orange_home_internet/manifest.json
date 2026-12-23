@@ -1,0 +1,13 @@
+{
+  "domain": "orange_home_internet",
+  "name": "Orange Belgium Home Internet",
+  "codeowners": ["@NikolaInvernizzi"],
+  "config_flow": true,
+  "documentation": "https://github.com/NikolaInvernizzi/ha-orange-usage",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/NikolaInvernizzi/ha-orange-usage/issues",
+  "loggers": ["custom_components.orange_home_internet"],
+  "requirements": [],
+  "version": "0.1.0"
+}
