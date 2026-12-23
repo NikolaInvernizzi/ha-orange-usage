@@ -39,15 +39,22 @@ The period progress counts today as a full day. The usage can be up to 6 hours o
 
 ## Install
 
-You need Home Assistant 2026.3 or newer.
+### With the Marketplace
 
-**With HACS** (only works while this repository is public):
+This needs Home Assistant 2026.11 or newer. It only works while this repository is public.
 
-1. In HACS, open the menu at the top right and choose **Custom repositories**.
-2. Add `https://github.com/NikolaInvernizzi/ha-orange-usage` with type **Integration**.
-3. Download **Orange Belgium Home Internet** and restart Home Assistant.
+1. Go to **Settings > Marketplace** and choose **Add from link**.
+2. Enter `https://github.com/NikolaInvernizzi/ha-orange-usage` and choose **Add**. If Home Assistant is not connected to GitHub yet, connect it first: **Settings > Devices & services > Marketplace**, three-dots menu, **Reconfigure**.
+3. Open **Orange Belgium Home Internet** in the Marketplace and choose **Install**.
+4. Restart if Home Assistant asks for it.
 
-**By hand:** copy the folder `custom_components/orange_home_internet` to `custom_components` in your Home Assistant configuration folder and restart.
+On Home Assistant 2026.3 to 2026.10, add the same link as a custom repository in HACS, with type **Integration**.
+
+### By hand
+
+Copy the folder `custom_components/orange_home_internet` to `custom_components` in your Home Assistant configuration folder and restart. This works from Home Assistant 2026.3, also with a private repository.
+
+### Add your account
 
 Then go to **Settings > Devices & services > Add integration** and search for **Orange Belgium Home Internet**.
 
