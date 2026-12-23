@@ -60,6 +60,7 @@ class FakeOrange:
         self.session_valid = True
         self.reject_tokens = False
         self.block: str | None = None
+        self.service_error: dict | None = None
         self.status: dict[str, int] = {}
         self.tokens: set[str] = set()
         self.last_form: dict[str, str] = {}
@@ -128,7 +129,14 @@ class FakeOrange:
         if request.cookies.get("SMSESSION") != "a+b/c==" or not self.session_valid:
             raise web.HTTPFound("https://www.orange.be/nl/e-services/login?TARGET=x")
         params = base64.b64encode(
-            json.dumps({"bscsid": CUSTOMER_ID, "msisdn": MSISDN}).encode()
+            json.dumps(
+                {
+                    "custcode": "1.000",
+                    "msisdn": "0470000000",
+                    "bscsid": CUSTOMER_ID,
+                    "pMsisdn": MSISDN,
+                }
+            ).encode()
         ).decode()
         now = int(time.time())
         claims = {
@@ -152,10 +160,14 @@ class FakeOrange:
             return web.json_response({"fault": "token"}, status=401)
         if "api/" in request.path and request.headers.get("x-api-key") != KEY:
             return web.json_response({"fault": "key"}, status=401)
+        if self.service_error:
+            return web.json_response(self.service_error, status=400)
         match where:
             case "myapi.orange.be/customer/customer-subscriptions/v1/":
                 assert request.headers["x-customer-id"] == CUSTOMER_ID
                 assert request.headers["x-req-msisdn"] == MSISDN
+                if not request.headers.get("timestamp", "").isdigit():
+                    return web.json_response({"message": "no timestamp"}, status=400)
                 return web.json_response({"subscriptions": self.subscriptions})
             case "api.orange.be/api/obe/customer-usage/v1/usage":
                 assert await request.json() == {"UsageRequest": {"FCLIId": LINE_ID}}

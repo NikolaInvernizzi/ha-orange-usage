@@ -14,6 +14,7 @@ from html.parser import HTMLParser
 import json
 import logging
 import re
+import time
 from typing import Any, Protocol
 from urllib.parse import parse_qsl
 
@@ -41,8 +42,9 @@ TIMEOUT = ClientTimeout(total=30)
 # Renew a little early, so a token does not expire between two requests.
 TOKEN_MARGIN = timedelta(minutes=1)
 
-CUSTOMER_ID_FIELDS = {"bscsid", "custcode", "customerid", "custid"}
-MSISDN_FIELDS = {"pmsisdn", "msisdn"}
+# Orange's own site uses the first name of each. The rest are fallbacks.
+CUSTOMER_ID_FIELDS = ("bscsid", "customerid", "custid", "custcode")
+MSISDN_FIELDS = ("pmsisdn", "msisdn")
 
 _KEY_PATTERN = re.compile(
     r"""["']?(?:apigeeKey|apiKey)["']?\s*[:=]\s*["']([A-Za-z0-9]{16,})["']"""
@@ -195,8 +197,8 @@ def _decode_params(value: str) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def _first(fields: dict[str, str], names: set[str]) -> str | None:
-    return next((fields[name] for name in fields if name in names), None)
+def _first(fields: dict[str, str], names: tuple[str, ...]) -> str | None:
+    return next((fields[name] for name in names if name in fields), None)
 
 
 def _number(value: Any) -> float | None:
@@ -276,7 +278,7 @@ class OrangeClient:
 
     @property
     def _msisdn(self) -> str | None:
-        return self._page_msisdn or _first(self._fields, MSISDN_FIELDS)
+        return _first(self._fields, MSISDN_FIELDS) or self._page_msisdn
 
     async def async_get_data(self) -> OrangeData:
         """Return the current data, logging in only when that is needed."""
@@ -422,7 +424,16 @@ class OrangeClient:
         )
 
     async def _async_subscription(self) -> dict[str, Any]:
-        answer = await self._async_json("GET", SUBSCRIPTIONS_URL, self._id_headers())
+        headers = self._id_headers()
+        try:
+            answer = await self._async_json("GET", SUBSCRIPTIONS_URL, headers)
+        except OrangeResponseError:
+            _LOGGER.warning(
+                "The subscriptions request had the headers %s. Fields in the token: %s",
+                sorted(headers),
+                sorted(self._fields),
+            )
+            raise
         subscriptions = answer.get("subscriptions")
         if not isinstance(subscriptions, list):
             raise OrangeResponseError("Orange returned no list of subscriptions")
@@ -474,7 +485,7 @@ class OrangeClient:
                 _LOGGER.info("Could not read the customer numbers: %s", err)
 
     def _id_headers(self) -> dict[str, str]:
-        headers = {}
+        headers = {"timestamp": str(int(time.time() * 1000))}
         if msisdn := self._msisdn:
             headers["x-req-msisdn"] = msisdn
         if customer_id := _first(self._fields, CUSTOMER_ID_FIELDS):
@@ -578,6 +589,11 @@ class OrangeClient:
             raise OrangeConnectionError(f"{where} says there are too many requests")
         if data_service and response.status in {401, 403}:
             raise _Unauthorized(f"{where} refused access (HTTP {response.status})")
+        if data_service and 400 <= response.status < 500:
+            raise OrangeResponseError(
+                f"{where} rejected the request (HTTP {response.status}): "
+                f"{_error_text(text)}"
+            )
         if response.status != 200:
             raise OrangeConnectionError(f"{where} returned HTTP {response.status}")
 
@@ -588,6 +604,29 @@ def _modem_name(answer: dict[str, Any]) -> str | None:
         if name:
             return name
     return None
+
+
+def _error_text(text: str) -> str:
+    """Return Orange's explanation of an error, without anything private."""
+    found: list[str] = []
+
+    def collect(value: Any, key: str = "") -> None:
+        if isinstance(value, dict):
+            for name, item in value.items():
+                collect(item, str(name))
+        elif isinstance(value, list):
+            for item in value:
+                collect(item, key)
+        elif re.search("code|message|descr|reason|title|fault", key, re.IGNORECASE):
+            found.append(f"{key}={value}")
+
+    try:
+        collect(json.loads(text))
+    except ValueError:
+        return "no explanation"
+    # Numbers, addresses and long strings can identify someone.
+    clean = re.sub(r"\S*@\S*|\S*\d{5,}\S*|\S{40,}", "<removed>", ", ".join(found))
+    return clean[:300] or "no explanation"
 
 
 def _reason(err: Exception, url: str) -> str:

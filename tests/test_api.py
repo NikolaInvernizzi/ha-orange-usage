@@ -190,6 +190,21 @@ async def test_log_has_no_private_data(client, fake, caplog) -> None:
         assert secret not in text
 
 
+async def test_rejected_request_says_why(client, fake, caplog) -> None:
+    """A rejected request is not a connection problem, and the log explains it."""
+    fake.service_error = {
+        "error": {"code": "E12", "message": f"Header x missing for {MSISDN}"}
+    }
+    with pytest.raises(OrangeResponseError) as err:
+        await client.async_get_data()
+    assert "HTTP 400): code=E12, message=Header x missing for <removed>" in str(
+        err.value
+    )
+    assert "x-customer-id" in caplog.text
+    for private in (MSISDN, CUSTOMER_ID, USERNAME, PASSWORD):
+        assert private not in caplog.text + str(err.value)
+
+
 def test_price_without_alterations() -> None:
     """The plain price is used when there are no parts."""
     assert monthly_price({"price": {"amount": "62.5"}}) == 62.5
