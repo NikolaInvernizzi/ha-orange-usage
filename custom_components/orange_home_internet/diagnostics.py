@@ -29,6 +29,7 @@ async def async_get_config_entry_diagnostics(
             "orange_updated": data.orange_updated and data.orange_updated.isoformat(),
             "plan": data.plan,
             "offer_id": data.offer_id,
+            "plan_codes": data.plan_codes,
             "modem": data.modem,
             "has_price": data.price is not None,
             "has_customer_number": data.customer_number is not None,

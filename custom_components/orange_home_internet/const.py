@@ -20,8 +20,8 @@ DEFAULT_PEAK_LIMIT = 3000
 # Peak time runs from this hour until midnight, Belgian time, every day.
 PEAK_START_HOUR = 17
 
-# Orange returns no speed, only the offer. These are the speeds (down, up, in
-# Mbit/s), region and connection type that the customer zone shows per offer.
+# Orange returns no speed, only plan codes. These are the speeds (down, up, in
+# Mbit/s), region and connection type that the customer zone shows per plan.
 OFFERS: dict[str, tuple[int, int, str | None, str]] = {
     "AO006205": (150, 15, "north", "cable"),
     "AO006206": (200, 10, "south", "cable"),

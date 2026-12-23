@@ -70,7 +70,11 @@ class FakeOrange:
             {
                 "msisdn": MSISDN,
                 "category": "internet",
-                "offerId": "AO005006",
+                "offerId": "CO000501",
+                "bOffer": [
+                    {"id": "BO1"},
+                    {"priceAlterationData": [{"id": "X1"}, {"id": "AO005006"}]},
+                ],
                 "planName": "Livebox Up",
                 "price": {"amount": 4},
                 "priceAlteration": [
@@ -173,7 +177,7 @@ class FakeOrange:
                 assert await request.json() == {"UsageRequest": {"FCLIId": LINE_ID}}
                 return web.json_response({"UsageResponse": self.usage})
             case "api.orange.be/api/bff/b2c-selfcare/v1/getModemVersion":
-                assert await request.json() == {"co": "AO005006"}
+                assert await request.json() == {"co": "CO000501"}
                 return web.json_response(
                     {"equipments": [{"id": "1", "name": "Modem", "version": "3"}]}
                 )

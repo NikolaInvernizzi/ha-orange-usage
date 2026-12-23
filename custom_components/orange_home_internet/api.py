@@ -104,6 +104,7 @@ class OrangeData:
     orange_updated: datetime | None
     plan: str | None = None
     offer_id: str | None = None
+    plan_codes: tuple[str, ...] = ()
     price: float | None = None
     modem: str | None = None
     customer_number: str | None = None
@@ -224,6 +225,17 @@ def _timestamp(value: Any) -> datetime | None:
 def line_id_from_msisdn(msisdn: str) -> str:
     """Convert a subscription number (05...) to the id the usage service wants."""
     return "32" + msisdn[1:]
+
+
+def plan_codes(subscription: dict[str, Any]) -> tuple[str, ...]:
+    """Return the ids of the price items, one of which stands for the plan."""
+    return tuple(
+        str(item["id"])
+        for offer in subscription.get("bOffer") or []
+        if isinstance(offer, dict)
+        for item in offer.get("priceAlterationData") or []
+        if isinstance(item, dict) and re.fullmatch(r"AO\d{6}", str(item.get("id")))
+    )
 
 
 def monthly_price(subscription: dict[str, Any]) -> float | None:
@@ -416,6 +428,7 @@ class OrangeClient:
             orange_updated=_timestamp(usage.get("BBUsageUpdateDate")),
             plan=plan.split("+")[0] if isinstance(plan, str) else None,
             offer_id=offer_id,
+            plan_codes=plan_codes(subscription),
             price=monthly_price(subscription),
             modem=self._modem,
             customer_number=customer.get("customerAccountId"),
