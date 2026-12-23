@@ -25,20 +25,20 @@ It is not made or supported by Orange. It uses the same data services as the Ora
 
 Orange does not send a limit. The integration uses 3 TB (3000 GB) for peak hours and no limit for off-peak hours. You can change the limit in Home Assistant with the **Peak limit** entity, also from a dashboard or automation. The other sensors follow at once.
 
-| Entity | Example on day 15 of 30, with 1600 GB used in peak hours |
+| Entity | Example on day 15 of 30 at 23:30, with 1600 GB used in peak hours |
 | --- | --- |
 | Peak limit (you can change it) | 3000 GB |
 | Peak limit used | 53.3% |
 | Peak data left | 1400 GB |
 | Period progress | 50% |
 | Days left in period | 15, not counting today |
-| Peak allowance so far | 1500 GB, the limit spread evenly over the period |
+| Peak allowance so far | 1500 GB. Each day adds 100 GB, in equal steps for every hour from 17:00 to midnight. |
 | Peak difference from allowance | 100 GB. A negative number means you used less than the allowance. |
 | Peak pace | "Ahead of schedule" when you used more than the allowance, else "Within schedule" |
 
 **Peak time now** is on from 17:00 until midnight, Belgian time, every day.
 
-The period progress counts today as a full day. The usage can be up to 6 hours old, so the comparison is a little on the low side.
+The period progress counts today as a full day, and the allowance counts the current peak hour as a full hour. The usage can be up to 6 hours old, so the difference and the pace use the allowance at the moment Orange last updated the usage.
 
 ## Install
 

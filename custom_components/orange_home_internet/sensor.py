@@ -19,8 +19,9 @@ from homeassistant.const import (
     UnitOfInformation,
     UnitOfTime,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
 from .api import OrangeData
@@ -200,13 +201,24 @@ async def async_setup_entry(
 
 
 class OrangePaceSensor(OrangeEntity, SensorEntity):
-    """One value that follows from the limit and the date."""
+    """One value that follows from the limit and the time."""
 
     entity_description: OrangePaceDescription
 
+    async def async_added_to_hass(self) -> None:
+        """Follow the clock too, because the values change every hour."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_track_time_change(self.hass, self._hour_changed, minute=0, second=0)
+        )
+
+    @callback
+    def _hour_changed(self, _now: datetime) -> None:
+        self.async_write_ha_state()
+
     @property
     def native_value(self) -> str | int | float | None:
-        """Return the value for today."""
+        """Return the value for this hour."""
         return self.entity_description.value(
             calculate_pace(
                 self.coordinator.data, self.coordinator.peak_limit, dt_util.utcnow()
