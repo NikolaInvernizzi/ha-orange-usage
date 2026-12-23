@@ -110,7 +110,7 @@ async def test_refused_password_stops_logins(hass, entry, fake, freezer) -> None
     fake.password = "changed"
     fake.session_valid = False
     fake.reject_tokens = True
-    for _ in range(5):
+    for _ in range(20):
         await _later(hass, freezer, timedelta(minutes=61))
     assert fake.calls[LOGIN] == 2
     flows = hass.config_entries.flow.async_progress()
@@ -128,6 +128,24 @@ async def test_refused_password_stops_logins(hass, entry, fake, freezer) -> None
     await hass.async_block_till_done(wait_background_tasks=True)
     assert entry.data == {CONF_USERNAME: USERNAME, CONF_PASSWORD: "changed"}
     assert hass.states.get(USED).state == "551.25"
+
+
+async def test_expired_login_waits_for_the_next_planned_one(
+    hass, entry, fake, freezer
+) -> None:
+    """With logins of under an hour, there are 4 per day and no gaps in the data."""
+    fake.token_seconds = 1800
+    await _setup(hass, entry)
+    fake.usage["Usage"] = 560.5
+    states = []
+    for _ in range(72):
+        fake.session_valid = False
+        fake.tokens.clear()
+        await _later(hass, freezer, timedelta(minutes=61))
+        states.append(hass.states.get(USED).state)
+    assert states[:5] == ["551.25"] * 5
+    assert set(states[5:]) == {"560.5"}
+    assert 11 <= fake.calls[LOGIN] <= 13
 
 
 async def test_login_limit(hass, freezer) -> None:

@@ -37,7 +37,8 @@ Then go to **Settings > Devices & services > Add integration** and search for **
 ## Your login
 
 - Your username and password are stored by Home Assistant, not in this repository. They are sent only to Orange.
-- Usage is read every hour. The password is used only when the previous login no longer works, and at most 4 times in 24 hours. The login is not kept when Home Assistant restarts, so each restart uses one of these.
+- In a test, an Orange login no longer worked after about an hour. To avoid logging in all day, the integration logs in once every 6 hours, and at most 4 times in 24 hours. It reads the usage every hour while a login still works. In between, the sensors keep their last values.
+- The login is not kept when Home Assistant restarts, so each restart uses one of the 4 logins.
 - If Orange refuses the password, automatic logins stop until you enter a new one.
 - Orange uses bot protection. If it refuses Home Assistant, the integration waits 12 hours before it tries again. It does not try to get around the protection.
 

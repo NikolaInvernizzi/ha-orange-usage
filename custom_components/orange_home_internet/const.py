@@ -8,6 +8,9 @@ UPDATE_INTERVAL = timedelta(hours=1)
 # Used after bot protection refused a request, so the integration does not insist.
 BLOCKED_INTERVAL = timedelta(hours=12)
 
+# An Orange login lasts about an hour, so logins are spread over the day. In
+# between, the sensors keep their last values.
+LOGIN_SPACING = timedelta(hours=6)
 MAX_LOGINS = 4
 LOGIN_WINDOW = timedelta(hours=24)
 

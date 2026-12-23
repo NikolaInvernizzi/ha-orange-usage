@@ -22,7 +22,14 @@ from .api import (
     OrangeData,
     OrangeError,
 )
-from .const import BLOCKED_INTERVAL, DOMAIN, LOGIN_WINDOW, MAX_LOGINS, UPDATE_INTERVAL
+from .const import (
+    BLOCKED_INTERVAL,
+    DOMAIN,
+    LOGIN_SPACING,
+    LOGIN_WINDOW,
+    MAX_LOGINS,
+    UPDATE_INTERVAL,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,7 +37,7 @@ type OrangeConfigEntry = ConfigEntry[OrangeCoordinator]
 
 
 class LoginLimitError(OrangeError):
-    """The limit on automatic logins has been reached."""
+    """No automatic login is allowed at this moment."""
 
 
 class LoginLimiter:
@@ -38,6 +45,8 @@ class LoginLimiter:
 
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
         """Create the limiter for one config entry."""
+        # Whether to wait between logins. Off while there is nothing to show.
+        self.spread = False
         self._store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.{entry_id}.logins", private=True
         )
@@ -66,6 +75,10 @@ class LoginLimiter:
                 f"Already logged in {MAX_LOGINS} times in 24 hours, next login "
                 f"possible at {_local(logins[0] + LOGIN_WINDOW.total_seconds())}"
             )
+        if self.spread and logins:
+            following = logins[-1] + LOGIN_SPACING.total_seconds()
+            if following > dt_util.utcnow().timestamp():
+                raise LoginLimitError(f"Next login planned at {_local(following)}")
 
     async def async_count(self) -> None:
         """Count a login. Saved first, so a restart cannot skip it."""
@@ -107,7 +120,7 @@ def create_client(
 
 
 class OrangeCoordinator(DataUpdateCoordinator[OrangeData]):
-    """Read all data once an hour."""
+    """Read all data every hour while a login works, else keep the last data."""
 
     config_entry: OrangeConfigEntry
 
@@ -130,8 +143,14 @@ class OrangeCoordinator(DataUpdateCoordinator[OrangeData]):
         if self._refused:
             # Trying the same password again could lock the account.
             raise ConfigEntryAuthFailed("Waiting for a new password")
+        self.limiter.spread = self.data is not None
         try:
             return await self.client.async_get_data()
+        except LoginLimitError as err:
+            if self.data is None:
+                raise UpdateFailed(str(err)) from err
+            _LOGGER.debug("Keeping the last values. %s", err)
+            return self.data
         except OrangeAuthError as err:
             self._refused = True
             raise ConfigEntryAuthFailed(str(err)) from err
