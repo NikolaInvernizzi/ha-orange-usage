@@ -23,6 +23,8 @@ PEAK_START_HOUR = 17
 # Orange returns no speed, only plan codes. These are the speeds (down, up, in
 # Mbit/s), region and connection type that the customer zone shows per plan.
 OFFERS: dict[str, tuple[int, int, str | None, str]] = {
+    # An offer that comes without a plan code. The customer zone showed 500 and 50.
+    "CO000501": (500, 50, "north", "cable"),
     "AO006205": (150, 15, "north", "cable"),
     "AO006206": (200, 10, "south", "cable"),
     "AO005006": (500, 50, "north", "cable"),

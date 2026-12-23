@@ -16,6 +16,7 @@ async def async_get_config_entry_diagnostics(
     coordinator = entry.runtime_data
     data = coordinator.data
     return {
+        "subscriptions_shape": coordinator.client.answer_shape,
         "login": coordinator.client.login_details,
         "logins_last_24_hours": await coordinator.limiter.async_recent_logins(),
         "last_update_success": coordinator.last_update_success,
@@ -29,7 +30,7 @@ async def async_get_config_entry_diagnostics(
             "orange_updated": data.orange_updated and data.orange_updated.isoformat(),
             "plan": data.plan,
             "offer_id": data.offer_id,
-            "plan_codes": data.plan_codes,
+            "product_codes": data.product_codes,
             "modem": data.modem,
             "has_price": data.price is not None,
             "has_customer_number": data.customer_number is not None,
