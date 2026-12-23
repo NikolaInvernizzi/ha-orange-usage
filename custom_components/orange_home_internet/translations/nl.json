@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Inloggen bij Orange",
+        "description": "Gebruik dezelfde login als op de website van Orange België. Die wordt alleen in Home Assistant bewaard.",
+        "data": {
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Opnieuw inloggen bij Orange",
+        "description": "Orange weigerde het wachtwoord voor {username}. Automatisch inloggen is gestopt tot je het juiste wachtwoord invult.",
+        "data": {
+          "password": "Wachtwoord"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Orange weigerde de gebruikersnaam of het wachtwoord.",
+      "cannot_connect": "Orange is niet bereikbaar. Probeer het later opnieuw.",
+      "blocked": "De botbeveiliging van Orange weigerde Home Assistant. Deze integratie omzeilt dat niet.",
+      "no_internet": "Dit account heeft geen internetabonnement voor thuis.",
+      "unexpected_answer": "Orange gaf een onverwacht antwoord. In het logboek van Home Assistant staat welk."
+    },
+    "abort": {
+      "already_configured": "Deze internetverbinding is al ingesteld.",
+      "reauth_successful": "Het nieuwe wachtwoord werkt.",
+      "wrong_account": "Deze login hoort bij een andere internetverbinding."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "data_used": {
+        "name": "Verbruik"
+      },
+      "data_used_peak": {
+        "name": "Verbruik piekuren"
+      },
+      "data_used_off_peak": {
+        "name": "Verbruik daluren"
+      },
+      "period_start": {
+        "name": "Begin periode"
+      },
+      "period_end": {
+        "name": "Einde periode"
+      },
+      "orange_updated": {
+        "name": "Laatst bijgewerkt door Orange"
+      },
+      "price": {
+        "name": "Maandprijs"
+      },
+      "plan": {
+        "name": "Abonnement"
+      },
+      "max_download": {
+        "name": "Maximale downloadsnelheid"
+      },
+      "max_upload": {
+        "name": "Maximale uploadsnelheid"
+      },
+      "region": {
+        "name": "Regio",
+        "state": {
+          "north": "Noord",
+          "south": "Zuid"
+        }
+      },
+      "connection": {
+        "name": "Type verbinding",
+        "state": {
+          "cable": "Kabel",
+          "fiber": "Glasvezel"
+        }
+      },
+      "modem": {
+        "name": "Modem"
+      },
+      "customer_number": {
+        "name": "Klantnummer"
+      },
+      "easy_switch_id": {
+        "name": "Easy Switch ID"
+      },
+      "fcl_id": {
+        "name": "FCL ID"
+      }
+    }
+  }
+}

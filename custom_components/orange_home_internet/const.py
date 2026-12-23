@@ -1,0 +1,26 @@
+"""Constants for Orange Belgium Home Internet."""
+
+from datetime import timedelta
+
+DOMAIN = "orange_home_internet"
+
+UPDATE_INTERVAL = timedelta(hours=1)
+# Used after bot protection refused a request, so the integration does not insist.
+BLOCKED_INTERVAL = timedelta(hours=12)
+
+MAX_LOGINS = 4
+LOGIN_WINDOW = timedelta(hours=24)
+
+# Orange returns no speed, only the offer. These are the speeds (down, up, in
+# Mbit/s), region and connection type that the customer zone shows per offer.
+OFFERS: dict[str, tuple[int, int, str | None, str]] = {
+    "AO006205": (150, 15, "north", "cable"),
+    "AO006206": (200, 10, "south", "cable"),
+    "AO005006": (500, 50, "north", "cable"),
+    "AO005017": (400, 20, "south", "cable"),
+    "AO006171": (1000, 50, "north", "cable"),
+    "AO006172": (1000, 20, "south", "cable"),
+    "AO006347": (500, 500, None, "fiber"),
+    "AO006348": (1000, 1000, None, "fiber"),
+    "AO006349": (2500, 1200, None, "fiber"),
+}

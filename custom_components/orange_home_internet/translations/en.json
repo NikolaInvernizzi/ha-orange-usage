@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Log in to Orange",
+        "description": "Use the same login as on the Orange Belgium website. It is stored only in Home Assistant.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log in to Orange again",
+        "description": "Orange refused the password for {username}. Automatic logins have stopped until you enter the right password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Orange refused the username or password.",
+      "cannot_connect": "Could not reach Orange. Try again later.",
+      "blocked": "The bot protection of Orange refused Home Assistant. This integration does not work around that.",
+      "no_internet": "This account has no home internet subscription.",
+      "unexpected_answer": "Orange gave an unexpected answer. The Home Assistant log says which one."
+    },
+    "abort": {
+      "already_configured": "This internet connection is already set up.",
+      "reauth_successful": "The new password works.",
+      "wrong_account": "This login belongs to another internet connection."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "data_used": {
+        "name": "Data used"
+      },
+      "data_used_peak": {
+        "name": "Data used peak"
+      },
+      "data_used_off_peak": {
+        "name": "Data used off-peak"
+      },
+      "period_start": {
+        "name": "Period start"
+      },
+      "period_end": {
+        "name": "Period end"
+      },
+      "orange_updated": {
+        "name": "Last updated by Orange"
+      },
+      "price": {
+        "name": "Monthly price"
+      },
+      "plan": {
+        "name": "Plan"
+      },
+      "max_download": {
+        "name": "Maximum download speed"
+      },
+      "max_upload": {
+        "name": "Maximum upload speed"
+      },
+      "region": {
+        "name": "Region",
+        "state": {
+          "north": "North",
+          "south": "South"
+        }
+      },
+      "connection": {
+        "name": "Connection type",
+        "state": {
+          "cable": "Cable",
+          "fiber": "Fiber"
+        }
+      },
+      "modem": {
+        "name": "Modem"
+      },
+      "customer_number": {
+        "name": "Customer number"
+      },
+      "easy_switch_id": {
+        "name": "Easy Switch ID"
+      },
+      "fcl_id": {
+        "name": "FCL ID"
+      }
+    }
+  }
+}
