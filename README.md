@@ -21,6 +21,16 @@ It is not made or supported by Orange. It uses the same data services as the Ora
 | Maximum download and upload speed, region, connection type | Orange sends only a plan code. The values come from a list per plan and are not measurements. |
 | Customer number, Easy Switch ID, FCL ID | Off by default, because they identify your account |
 
+### Update now
+
+The **Update now** button reads the usage from Orange right away, without waiting for the next planned login. Orange updates the number at its own moments, so the value can stay the same. **Last updated by Orange** shows how old it is.
+
+The button uses the current login while that still works, else it logs in again. It can log in 4 times in 24 hours, on top of the automatic logins. If an update is not possible, Home Assistant shows the reason.
+
+### Time between updates
+
+With **Time between updates** you choose how many hours the integration waits before it logs in to Orange again: 2 to 24, and 6 to start with. A shorter time means more logins, so 2 hours is the minimum. That is 12 automatic logins per day. A change works from the next hourly check, without a restart.
+
 ### Peak limit
 
 Orange does not send a limit. The integration uses 3 TB (3000 GB) for peak hours and no limit for off-peak hours. You can change the limit in Home Assistant with the **Peak limit** entity, also from a dashboard or automation. The other sensors follow at once.
@@ -73,8 +83,8 @@ If the card says that an entity was not found, choose that entity again in the c
 ## Your login
 
 - Your username and password are stored by Home Assistant, not in this repository. They are sent only to Orange.
-- In a test, an Orange login no longer worked after about an hour. To avoid logging in all day, the integration logs in once every 6 hours, and at most 4 times in 24 hours. It reads the usage every hour while a login still works. In between, the sensors keep their last values.
-- The login is not kept when Home Assistant restarts, so each restart uses one of the 4 logins.
+- In a test, an Orange login no longer worked after about an hour. To avoid logging in all day, the integration logs in by itself once every 6 hours, so 4 times in 24 hours. You can change that with **Time between updates**, and the maximum follows. The **Update now** button has 4 logins of its own. It reads the usage every hour while a login still works. In between, the sensors keep their last values.
+- After a restart, the sensors start with the last values from before it. A restart does not use a login, unless the next planned one is due.
 - If Orange refuses the password, automatic logins stop until you enter a new one.
 - Orange uses bot protection. If it refuses Home Assistant, the integration waits 12 hours before it tries again. It does not try to get around the protection.
 

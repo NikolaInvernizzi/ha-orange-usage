@@ -10,11 +10,15 @@ import re
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, STATE_UNAVAILABLE
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.orange_home_internet.const import DOMAIN, MAX_LOGINS
+from custom_components.orange_home_internet.const import (
+    DOMAIN,
+    MAX_BUTTON_LOGINS,
+)
 from custom_components.orange_home_internet.coordinator import (
     LoginLimiter,
     LoginLimitError,
@@ -25,6 +29,8 @@ from custom_components.orange_home_internet.diagnostics import (
 
 from .fake_orange import CUSTOMER_ID, LINE_ID, MSISDN, PASSWORD, USERNAME
 
+# With the default of 6 hours between logins.
+MAX_LOGINS = 4
 LOGIN = "POST sso.orange.be/auth/sm/login.fcc"
 LOGIN_PAGE = "GET www.orange.be/nl/e-services/login"
 USED = "sensor.orange_home_internet_data_used"
@@ -226,7 +232,7 @@ async def test_expired_login_waits_for_the_next_planned_one(
 
 async def test_login_limit(hass, freezer) -> None:
     """The limit holds after a restart and ends after a day."""
-    for _ in range(MAX_LOGINS):
+    for _ in range(MAX_LOGINS + MAX_BUTTON_LOGINS):
         limiter = LoginLimiter(hass, "x")
         await limiter.async_check()
         await limiter.async_count()
@@ -236,14 +242,184 @@ async def test_login_limit(hass, freezer) -> None:
     await LoginLimiter(hass, "x").async_check()
 
 
-async def test_restarts_do_not_exceed_the_limit(hass, entry, fake) -> None:
-    """Reloading again and again does not cause more logins."""
+async def _reload(hass, entry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_restarts_keep_the_data_without_a_login(
+    hass, entry, fake, freezer
+) -> None:
+    """Reloading again and again shows the same values and costs no login."""
     await _setup(hass, entry)
+    before = {state.entity_id: state.state for state in hass.states.async_all()}
     for _ in range(MAX_LOGINS + 2):
-        await hass.config_entries.async_reload(entry.entry_id)
-        await hass.async_block_till_done(wait_background_tasks=True)
-    assert fake.calls[LOGIN] == MAX_LOGINS
+        await _reload(hass, entry)
+    after = {state.entity_id: state.state for state in hass.states.async_all()}
+    assert after == before
+    assert fake.calls[LOGIN] == 1
+    fake.usage["Usage"] = 560.5
+    freezer.tick(timedelta(hours=7))
+    await _reload(hass, entry)
+    assert hass.states.get(USED).state == "560.5"
+    assert fake.calls[LOGIN] == 2
+
+
+async def test_restarts_without_data_do_not_exceed_the_limit(hass, entry, fake) -> None:
+    """While there is nothing to show, all logins may be used, but no more."""
+    fake.usage = {}
+    await _setup(hass, entry)
+    for _ in range(MAX_LOGINS + MAX_BUTTON_LOGINS + 2):
+        await _reload(hass, entry)
+    assert fake.calls[LOGIN] == MAX_LOGINS + MAX_BUTTON_LOGINS
     assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_first_start_of_this_version_after_a_day_of_restarts(
+    hass, entry, fake
+) -> None:
+    """Version 0.1.4 kept no data, and may have used every automatic login."""
+    limiter = LoginLimiter(hass, entry.entry_id)
+    for _ in range(MAX_LOGINS):
+        await limiter.async_count()
+    await _setup(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(USED).state == "551.25"
+    _expire(fake)
+    await _press(hass)
+    assert await entry.runtime_data.limiter.async_recent_logins() == (4, 2)
+
+
+async def test_reaching_the_limit_is_logged_once(
+    hass, entry, fake, freezer, caplog
+) -> None:
+    """The log says at the normal level why the values are old."""
+    await _setup(hass, entry)
+    for _ in range(MAX_LOGINS - 1):
+        await entry.runtime_data.limiter.async_count()
+    _expire(fake)
+    for _ in range(4):
+        await _later(hass, freezer, timedelta(hours=2))
+    warnings = [
+        item.message
+        for item in caplog.records
+        if item.levelname == "WARNING" and "Keeping the last values" in item.message
+    ]
+    assert len(warnings) == 1
+    assert "4 automatic logins in 24 hours" in warnings[0]
+
+
+async def _press(hass) -> None:
+    await hass.services.async_call(
+        "button",
+        "press",
+        {"entity_id": "button.orange_home_internet_update_now"},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+
+
+def _expire(fake) -> None:
+    """End the login at Orange."""
+    fake.session_valid = False
+    fake.tokens.clear()
+
+
+async def test_button_with_a_working_login(hass, entry, fake) -> None:
+    """The button updates without logging in again."""
+    await _setup(hass, entry)
+    fake.usage["Usage"] = 560.5
+    for _ in range(MAX_BUTTON_LOGINS + 2):
+        await _press(hass)
+    assert hass.states.get(USED).state == "560.5"
+    assert fake.calls[LOGIN] == 1
+
+
+async def test_button_logs_in_when_automatic_logins_are_used_up(
+    hass, entry, fake, freezer
+) -> None:
+    """The button has logins of its own, and the next automatic one waits for it."""
+    limiter = LoginLimiter(hass, entry.entry_id)
+    for _ in range(MAX_LOGINS - 1):
+        await limiter.async_count()
+    await _setup(hass, entry)
+    _expire(fake)
+    fake.usage["Usage"] = 560.5
+    await _later(hass, freezer, timedelta(hours=7))
+    assert hass.states.get(USED).state == "551.25"
+    await _press(hass)
+    assert hass.states.get(USED).state == "560.5"
+    assert fake.calls[LOGIN] == 2
+    # All four automatic logins are a day old now, the one of the button is not.
+    await _later(hass, freezer, timedelta(hours=5))
+    await _press(hass)
+    assert await entry.runtime_data.limiter.async_recent_logins() == (4, 1)
+
+
+async def test_button_limit(hass, entry, fake, freezer) -> None:
+    """Pressing again and again cannot cause more logins, and says why."""
+    await _setup(hass, entry)
+    for _ in range(MAX_BUTTON_LOGINS):
+        _expire(fake)
+        await _press(hass)
+    _expire(fake)
+    for _ in range(3):
+        with pytest.raises(HomeAssistantError) as error:
+            await _press(hass)
+        assert error.value.translation_key == "login_limit"
+    assert fake.calls[LOGIN] == 1 + MAX_BUTTON_LOGINS
+    # The last values stay, and automatic logins go on 6 hours after the last login.
+    assert hass.states.get(USED).state == "551.25"
+    await _later(hass, freezer, timedelta(hours=5))
+    assert fake.calls[LOGIN] == 1 + MAX_BUTTON_LOGINS
+    await _later(hass, freezer, timedelta(hours=2))
+    assert fake.calls[LOGIN] == 2 + MAX_BUTTON_LOGINS
+
+
+async def test_button_respects_bot_protection(hass, entry, fake) -> None:
+    """After a refusal the button sends nothing, also when a login still works."""
+    await _setup(hass, entry)
+    fake.block = "orange.be"
+    with pytest.raises(HomeAssistantError) as error:
+        await _press(hass)
+    assert error.value.translation_key == "update_failed"
+    fake.block = None
+    calls = fake.calls.total()
+    with pytest.raises(HomeAssistantError) as error:
+        await _press(hass)
+    assert error.value.translation_key == "blocked"
+    assert fake.calls.total() == calls
+
+
+async def test_button_after_a_refused_password(hass, entry, fake) -> None:
+    """The button does not try a refused password again."""
+    await _setup(hass, entry)
+    fake.password = "changed"
+    _expire(fake)
+    for _ in range(3):
+        with pytest.raises(HomeAssistantError):
+            await _press(hass)
+    assert fake.calls[LOGIN] == 2
+
+
+@pytest.mark.parametrize(("hours", "logins"), [(2, 12), (5, 5), (6, 4), (24, 1)])
+async def test_time_between_updates(hass, entry, fake, freezer, hours, logins) -> None:
+    """The user chooses the time between logins, and the maximum follows."""
+    await _setup(hass, entry)
+    setting = "number.orange_home_internet_time_between_updates"
+    assert hass.states.get(setting).state == "6"
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": setting, "value": hours}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert float(hass.states.get(setting).state) == hours
+    assert fake.calls[LOGIN] == 1
+    for _ in range(72):
+        _expire(fake)
+        # The check comes a little early compared with the last login.
+        await _later(hass, freezer, timedelta(minutes=59, seconds=59))
+        await _later(hass, freezer, timedelta(seconds=1))
+    assert fake.calls[LOGIN] == pytest.approx(1 + 3 * logins, abs=2)
 
 
 async def test_block_at_start(hass, entry, fake, freezer) -> None:
@@ -327,7 +503,10 @@ async def test_remove(hass, entry, hass_storage) -> None:
     """Removing the account leaves nothing behind."""
     await _setup(hass, entry)
     key = f"{DOMAIN}.{entry.entry_id}.logins"
+    data_key = f"{DOMAIN}.{entry.entry_id}.data"
     assert key in hass_storage
+    assert data_key in hass_storage
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert key not in hass_storage
+    assert data_key not in hass_storage

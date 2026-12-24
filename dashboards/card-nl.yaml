@@ -44,3 +44,7 @@ cards:
         name: Einde periode
       - entity: sensor.orange_home_internet_laatst_bijgewerkt_door_orange
         name: Laatst bijgewerkt door Orange
+      - entity: button.orange_home_internet_nu_bijwerken
+        name: Nu bijwerken
+      - entity: number.orange_home_internet_tijd_tussen_updates
+        name: Tijd tussen updates

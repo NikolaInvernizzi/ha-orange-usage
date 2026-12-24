@@ -9,9 +9,16 @@ UPDATE_INTERVAL = timedelta(hours=1)
 BLOCKED_INTERVAL = timedelta(hours=12)
 
 # An Orange login lasts about an hour, so logins are spread over the day. In
-# between, the sensors keep their last values.
-LOGIN_SPACING = timedelta(hours=6)
-MAX_LOGINS = 4
+# between, the sensors keep their last values. The user chooses the hours between
+# logins. The minimum keeps the number of logins per day low.
+CONF_LOGIN_INTERVAL = "login_interval"
+DEFAULT_LOGIN_INTERVAL = 6
+MIN_LOGIN_INTERVAL = 2
+MAX_LOGIN_INTERVAL = 24
+# The hourly check can come a few seconds early, which would cost another hour.
+LOGIN_TOLERANCE = timedelta(minutes=5)
+# Logins started with the button count separately, on top of the automatic ones.
+MAX_BUTTON_LOGINS = 4
 LOGIN_WINDOW = timedelta(hours=24)
 
 # Orange returns no limit. Peak hours have one of 3 TB, off-peak hours have none.

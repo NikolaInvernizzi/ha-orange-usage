@@ -5,9 +5,14 @@ from __future__ import annotations
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .coordinator import LoginLimiter, OrangeConfigEntry, OrangeCoordinator
+from .coordinator import LastData, LoginLimiter, OrangeConfigEntry, OrangeCoordinator
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.NUMBER,
+    Platform.SENSOR,
+]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: OrangeConfigEntry) -> bool:
@@ -31,5 +36,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: OrangeConfigEntry) -> b
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: OrangeConfigEntry) -> None:
-    """Delete the login count together with the account."""
+    """Delete the login count and the last data together with the account."""
+    await LastData(hass, entry.entry_id).async_remove()
     await LoginLimiter(hass, entry.entry_id).async_reset()

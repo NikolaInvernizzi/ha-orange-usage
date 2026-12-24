@@ -117,12 +117,31 @@
     "number": {
       "peak_limit": {
         "name": "Limiet piekuren"
+      },
+      "login_interval": {
+        "name": "Tijd tussen updates"
       }
     },
     "binary_sensor": {
       "peak_time": {
         "name": "Nu piekuren"
       }
+    },
+    "button": {
+      "update_now": {
+        "name": "Nu bijwerken"
+      }
+    }
+  },
+  "exceptions": {
+    "blocked": {
+      "message": "De botbeveiliging van Orange weigerde Home Assistant. Niet bijgewerkt. Opnieuw proberen kan vanaf {time}."
+    },
+    "login_limit": {
+      "message": "Niet bijgewerkt. De knop heeft in 24 uur al 4 keer ingelogd bij Orange. Opnieuw inloggen kan vanaf {time}."
+    },
+    "update_failed": {
+      "message": "Niet bijgewerkt. {reason}"
     }
   }
 }
