@@ -117,6 +117,9 @@
     "number": {
       "peak_limit": {
         "name": "Peak limit"
+      },
+      "login_interval": {
+        "name": "Time between updates"
       }
     },
     "binary_sensor": {

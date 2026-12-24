@@ -117,6 +117,9 @@
     "number": {
       "peak_limit": {
         "name": "Limiet piekuren"
+      },
+      "login_interval": {
+        "name": "Tijd tussen updates"
       }
     },
     "binary_sensor": {

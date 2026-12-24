@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
+from datetime import datetime, timedelta
 import logging
+import math
 from typing import Any
 
 from aiohttp import CookieJar
@@ -24,13 +27,14 @@ from .api import (
 )
 from .const import (
     BLOCKED_INTERVAL,
+    CONF_LOGIN_INTERVAL,
     CONF_PEAK_LIMIT,
+    DEFAULT_LOGIN_INTERVAL,
     DEFAULT_PEAK_LIMIT,
     DOMAIN,
-    LOGIN_SPACING,
+    LOGIN_TOLERANCE,
     LOGIN_WINDOW,
     MAX_BUTTON_LOGINS,
-    MAX_LOGINS,
     UPDATE_INTERVAL,
 )
 
@@ -58,6 +62,8 @@ class LoginLimiter:
         self.spread = False
         # Whether the user asked for this update with the button.
         self.button = False
+        # The time between automatic logins.
+        self.interval = timedelta(hours=DEFAULT_LOGIN_INTERVAL)
         self._store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.{entry_id}.logins", private=True
         )
@@ -70,6 +76,11 @@ class LoginLimiter:
             name: [time for time in stored.get(name, []) if start < time <= now]
             for name in ("logins", "button_logins")
         } | {"blocked_until": stored.get("blocked_until", 0)}
+
+    @property
+    def max_logins(self) -> int:
+        """Return how many automatic logins the interval needs per day."""
+        return math.ceil(LOGIN_WINDOW / self.interval)
 
     async def async_recent_logins(self) -> tuple[int, int]:
         """Return how many automatic and button logins count towards the limits."""
@@ -90,20 +101,27 @@ class LoginLimiter:
         """Raise when logging in is not allowed now."""
         await self.async_check_block()
         stored = await self._async_load()
+        if not self.spread and len(stored["logins"]) >= self.max_logins:
+            # Without any data there is no button yet, so use one of its logins.
+            self.button = True
         if self.button:
             logins, limit, kind = stored["button_logins"], MAX_BUTTON_LOGINS, "button"
         else:
-            logins, limit, kind = stored["logins"], MAX_LOGINS, "automatic"
-        if len(logins) >= limit:
+            logins, limit, kind = stored["logins"], self.max_logins, "automatic"
+        now = dt_util.utcnow().timestamp() + LOGIN_TOLERANCE.total_seconds()
+        if (
+            len(logins) >= limit
+            and (until := logins[-limit] + LOGIN_WINDOW.total_seconds()) > now
+        ):
             raise LoginLimitError(
                 f"Already {limit} {kind} logins in 24 hours, next one possible at",
                 "login_limit",
-                logins[0] + LOGIN_WINDOW.total_seconds(),
+                until,
             )
         every = [*stored["logins"], *stored["button_logins"]]
         if self.spread and not self.button and every:
-            following = max(every) + LOGIN_SPACING.total_seconds()
-            if following > dt_util.utcnow().timestamp():
+            following = max(every) + self.interval.total_seconds()
+            if following > now:
                 raise LoginLimitError("Next login planned at", "planned", following)
 
     async def async_count(self) -> None:
@@ -122,6 +140,43 @@ class LoginLimiter:
 
     async def async_reset(self) -> None:
         """Forget everything."""
+        await self._store.async_remove()
+
+
+class LastData:
+    """Keep the last data on disk, so a restart does not need a login."""
+
+    _TIMES = ("period_start", "period_end", "orange_updated")
+
+    def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
+        """Create the storage for one config entry."""
+        self._store: Store[dict[str, Any]] = Store(
+            hass, 1, f"{DOMAIN}.{entry_id}.data", private=True
+        )
+
+    async def async_load(self) -> OrangeData | None:
+        """Return the last data, if there is any that this version can read."""
+        if not (stored := await self._store.async_load()):
+            return None
+        try:
+            times = {
+                name: stored[name] and datetime.fromisoformat(stored[name])
+                for name in self._TIMES
+            }
+            return OrangeData(**{**stored, **times})
+        except KeyError, TypeError, ValueError:
+            _LOGGER.info("The stored data has another format and is not used")
+            return None
+
+    async def async_save(self, data: OrangeData) -> None:
+        """Store new data."""
+        stored = asdict(data)
+        for name in self._TIMES:
+            stored[name] = stored[name] and stored[name].isoformat()
+        await self._store.async_save(stored)
+
+    async def async_remove(self) -> None:
+        """Delete the data."""
         await self._store.async_remove()
 
 
@@ -158,6 +213,8 @@ class OrangeCoordinator(DataUpdateCoordinator[OrangeData]):
         self._refused = False
         self._button_pressed = False
         self._not_allowed: LoginLimitError | None = None
+        self._limit_logged = False
+        self._last_data = LastData(hass, entry.entry_id)
         self.limiter = LoginLimiter(hass, entry.entry_id)
         self.client = create_client(
             hass, entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD], self.limiter
@@ -167,6 +224,18 @@ class OrangeCoordinator(DataUpdateCoordinator[OrangeData]):
     def peak_limit(self) -> float:
         """Return the limit that the user chose, or 3 TB."""
         return self.config_entry.options.get(CONF_PEAK_LIMIT, DEFAULT_PEAK_LIMIT)
+
+    @property
+    def login_interval(self) -> float:
+        """Return the hours between automatic logins that the user chose, or 6."""
+        return self.config_entry.options.get(
+            CONF_LOGIN_INTERVAL, DEFAULT_LOGIN_INTERVAL
+        )
+
+    async def _async_setup(self) -> None:
+        """Start with the data from before the restart."""
+        if data := await self._last_data.async_load():
+            self.data = data
 
     async def async_update_now(self) -> None:
         """Update because the user pressed the button, or raise the reason not to."""
@@ -199,13 +268,21 @@ class OrangeCoordinator(DataUpdateCoordinator[OrangeData]):
             # Trying the same password again could lock the account.
             raise ConfigEntryAuthFailed("Waiting for a new password")
         self.limiter.spread = self.data is not None
+        self.limiter.interval = timedelta(hours=self.login_interval)
         try:
-            return await self.client.async_get_data()
+            data = await self.client.async_get_data()
         except LoginLimitError as err:
             if self.data is None:
                 raise UpdateFailed(str(err)) from err
             self._not_allowed = err
-            _LOGGER.debug("Keeping the last values. %s", err)
+            # Waiting for the next planned login is normal, reaching a limit is not.
+            unusual = err.key != "planned" and not self._limit_logged
+            self._limit_logged = self._limit_logged or unusual
+            _LOGGER.log(
+                logging.WARNING if unusual else logging.DEBUG,
+                "Keeping the last values. %s",
+                err,
+            )
             return self.data
         except OrangeAuthError as err:
             self._refused = True
@@ -218,3 +295,6 @@ class OrangeCoordinator(DataUpdateCoordinator[OrangeData]):
             ) from err
         except OrangeError as err:
             raise UpdateFailed(str(err)) from err
+        self._limit_logged = False
+        await self._last_data.async_save(data)
+        return data

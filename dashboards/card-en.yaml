@@ -46,3 +46,5 @@ cards:
         name: Last updated by Orange
       - entity: button.orange_home_internet_update_now
         name: Update now
+      - entity: number.orange_home_internet_time_between_updates
+        name: Time between updates
