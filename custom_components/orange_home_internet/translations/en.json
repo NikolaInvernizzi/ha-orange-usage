@@ -123,6 +123,22 @@
       "peak_time": {
         "name": "Peak time now"
       }
+    },
+    "button": {
+      "update_now": {
+        "name": "Update now"
+      }
+    }
+  },
+  "exceptions": {
+    "blocked": {
+      "message": "The bot protection of Orange refused Home Assistant. Not updated. The next try is possible at {time}."
+    },
+    "login_limit": {
+      "message": "Not updated. The button has already logged in to Orange 4 times in 24 hours. It can log in again at {time}."
+    },
+    "update_failed": {
+      "message": "Not updated. {reason}"
     }
   }
 }

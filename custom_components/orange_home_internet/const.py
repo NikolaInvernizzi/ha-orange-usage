@@ -12,6 +12,8 @@ BLOCKED_INTERVAL = timedelta(hours=12)
 # between, the sensors keep their last values.
 LOGIN_SPACING = timedelta(hours=6)
 MAX_LOGINS = 4
+# Logins started with the button count separately, on top of the automatic ones.
+MAX_BUTTON_LOGINS = 4
 LOGIN_WINDOW = timedelta(hours=24)
 
 # Orange returns no limit. Peak hours have one of 3 TB, off-peak hours have none.

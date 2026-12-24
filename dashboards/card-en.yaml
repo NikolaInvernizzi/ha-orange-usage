@@ -44,3 +44,5 @@ cards:
         name: Period end
       - entity: sensor.orange_home_internet_last_updated_by_orange
         name: Last updated by Orange
+      - entity: button.orange_home_internet_update_now
+        name: Update now

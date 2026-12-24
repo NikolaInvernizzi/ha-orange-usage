@@ -15,10 +15,12 @@ async def async_get_config_entry_diagnostics(
     """Return facts that help to find a problem and are safe to share."""
     coordinator = entry.runtime_data
     data = coordinator.data
+    logins, button_logins = await coordinator.limiter.async_recent_logins()
     return {
         "subscriptions_shape": coordinator.client.answer_shape,
         "login": coordinator.client.login_details,
-        "logins_last_24_hours": await coordinator.limiter.async_recent_logins(),
+        "logins_last_24_hours": logins,
+        "button_logins_last_24_hours": button_logins,
         "last_update_success": coordinator.last_update_success,
         "last_error": str(coordinator.last_exception or "") or None,
         "data": {
