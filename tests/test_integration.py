@@ -179,7 +179,8 @@ async def test_hourly_update(hass, entry, fake, freezer) -> None:
     usage = "api.orange.be/api/obe/customer-usage/v1/usage"
     fake.status[usage] = 503
     await _later(hass, freezer, timedelta(minutes=61))
-    assert hass.states.get(USED).state == STATE_UNAVAILABLE
+    assert hass.states.get(USED).state == "551.25"
+    assert not entry.runtime_data.last_update_success
     fake.status.clear()
     fake.usage["Usage"] = 560.5
     await _later(hass, freezer, timedelta(minutes=61))
@@ -263,6 +264,47 @@ async def test_restarts_keep_the_data_without_a_login(
     await _reload(hass, entry)
     assert hass.states.get(USED).state == "560.5"
     assert fake.calls[LOGIN] == 2
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        {"block": "orange.be"},
+        {"password": "changed"},
+        {"status": {"sso.orange.be/auth/sm/login.fcc": 503}},
+        {"usage": {}},
+    ],
+)
+async def test_failed_update_keeps_the_values(
+    hass, entry, fake, freezer, problem
+) -> None:
+    """No failure makes an entity unavailable, also not after a restart."""
+
+    def states() -> dict[str, str]:
+        return {
+            item: hass.states.get(item).state
+            for item in (USED, f"{USED}_peak", "sensor.orange_home_internet_plan")
+        }
+
+    await _setup(hass, entry)
+    before = states()
+    for name, value in problem.items():
+        setattr(fake, name, value)
+    _expire(fake)
+    await _later(hass, freezer, timedelta(hours=7))
+    assert not entry.runtime_data.last_update_success
+    assert states() == before
+    await _reload(hass, entry)
+    assert states() == before
+    # A restart at the moment that a login is due, which then fails.
+    freezer.tick(timedelta(hours=13))
+    logins = fake.calls.total()
+    await _reload(hass, entry)
+    assert fake.calls.total() > logins
+    assert entry.state is ConfigEntryState.LOADED
+    assert not entry.runtime_data.last_update_success
+    assert states() == before
+    assert STATE_UNAVAILABLE not in {item.state for item in hass.states.async_all()}
 
 
 async def test_restarts_without_data_do_not_exceed_the_limit(hass, entry, fake) -> None:
@@ -444,6 +486,7 @@ async def test_block_while_running(hass, entry, fake, freezer) -> None:
     for _ in range(5):
         await _later(hass, freezer, timedelta(hours=2))
     assert fake.calls.total() == calls
+    assert hass.states.get(USED).state == "551.25"
 
 
 @pytest.mark.parametrize(

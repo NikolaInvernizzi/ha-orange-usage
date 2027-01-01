@@ -27,11 +27,6 @@ async def async_setup_entry(
 class OrangeUpdateNow(OrangeEntity, ButtonEntity):
     """Read the usage from Orange now."""
 
-    @property
-    def available(self) -> bool:
-        """Return True, because the button is most useful after a failed update."""
-        return True
-
     async def async_press(self) -> None:
         """Update, or show why that is not possible."""
         await self.coordinator.async_update_now()

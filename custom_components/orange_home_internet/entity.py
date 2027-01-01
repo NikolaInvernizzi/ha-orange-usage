@@ -30,3 +30,8 @@ class OrangeEntity(CoordinatorEntity[OrangeCoordinator]):
             entry_type=DeviceEntryType.SERVICE,
             configuration_url="https://e-services.orange.be/nl/overview",
         )
+
+    @property
+    def available(self) -> bool:
+        """Return True, because the last values stay after a failed update."""
+        return True

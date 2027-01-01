@@ -232,10 +232,14 @@ class OrangeCoordinator(DataUpdateCoordinator[OrangeData]):
             CONF_LOGIN_INTERVAL, DEFAULT_LOGIN_INTERVAL
         )
 
-    async def _async_setup(self) -> None:
-        """Start with the data from before the restart."""
+    async def async_start(self) -> None:
+        """Start with the data from before the restart, or else wait for Orange."""
         if data := await self._last_data.async_load():
             self.data = data
+            # A failure here is logged, and the entities show the stored data.
+            await self.async_refresh()
+        else:
+            await self.async_config_entry_first_refresh()
 
     async def async_update_now(self) -> None:
         """Update because the user pressed the button, or raise the reason not to."""
