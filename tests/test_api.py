@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -14,6 +14,7 @@ from custom_components.orange_home_internet.api import (
     OrangeConnectionError,
     OrangeNoInternetError,
     OrangeResponseError,
+    _refusal_facts,
     monthly_price,
 )
 
@@ -126,6 +127,25 @@ async def test_bot_protection(client, fake, where) -> None:
     with pytest.raises(OrangeBlockedError):
         await client.async_get_data()
     assert fake.calls[LOGIN] <= 1
+
+
+async def test_refusal_says_what_orange_returned(client, fake) -> None:
+    """The log shows whether the page really came from the bot protection."""
+    fake.block = "login.fcc"
+    with pytest.raises(OrangeBlockedError, match="bot protection: yes"):
+        await client.async_get_data()
+    fake.block = None
+    fake.status["sso.orange.be/auth/sm/login.fcc"] = 403
+    with pytest.raises(OrangeBlockedError, match="HTTP 403.*not recognised"):
+        await client.async_get_data()
+
+
+async def test_refusal_title_has_no_identifiers() -> None:
+    """Numbers and addresses in a title stay out of the log."""
+    response = Mock(content_type="text/html")
+    page = "<title>Denied 203.0.113.7 for\n me@example.com</title>"
+    facts = _refusal_facts(response, page, False)
+    assert "title: Denied <id> for <id>," in facts
 
 
 async def test_server_error(client, fake) -> None:

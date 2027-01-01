@@ -623,7 +623,8 @@ class OrangeClient:
         )
         if incident or (response.status in {403, 429} and not data_service):
             raise OrangeBlockedError(
-                f"Bot protection refused {where} (HTTP {response.status})"
+                f"Bot protection refused {where} (HTTP {response.status}; "
+                f"{_refusal_facts(response, text, incident)})"
             )
         if response.status == 429:
             raise OrangeConnectionError(f"{where} says there are too many requests")
@@ -636,6 +637,18 @@ class OrangeClient:
             )
         if response.status != 200:
             raise OrangeConnectionError(f"{where} returned HTTP {response.status}")
+
+
+def _refusal_facts(response: ClientResponse, text: str, incident: bool) -> str:
+    """Describe a refusal, because Orange itself can also answer with HTTP 403."""
+    match = re.search(r"<title[^>]*>([^<]*)", text, re.IGNORECASE)
+    # Numbers could identify the account or the address.
+    title = re.sub(r"\S*\d\S*|\S*@\S*", "<id>", match.group(1)) if match else ""
+    title = " ".join(title.split())[:80] or "none"
+    return (
+        f"page of the bot protection: {'yes' if incident else 'not recognised'}, "
+        f"title: {title}, type: {response.content_type}, {len(text)} characters"
+    )
 
 
 def _modem_name(answer: dict[str, Any]) -> str | None:
