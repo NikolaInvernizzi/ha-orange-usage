@@ -37,11 +37,6 @@ class OrangePeakTime(OrangeEntity, BinarySensorEntity):
     _cancel: CALLBACK_TYPE | None = None
 
     @property
-    def available(self) -> bool:
-        """Return True, because the clock does not depend on Orange."""
-        return True
-
-    @property
     def is_on(self) -> bool:
         """Return whether it is peak time."""
         return is_peak_time(dt_util.utcnow())

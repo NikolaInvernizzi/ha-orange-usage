@@ -84,6 +84,7 @@ If the card says that an entity was not found, choose that entity again in the c
 
 - Your username and password are stored by Home Assistant, not in this repository. They are sent only to Orange.
 - In a test, an Orange login no longer worked after about an hour. To avoid logging in all day, the integration logs in by itself once every 6 hours, so 4 times in 24 hours. You can change that with **Time between updates**, and the maximum follows. The **Update now** button has 4 logins of its own. It reads the usage every hour while a login still works. In between, the sensors keep their last values.
+- If an update fails, for example because Orange refuses the login or cannot be reached, the sensors also keep their last values. The reason is in the log, and **Last updated by Orange** shows how old the values are.
 - After a restart, the sensors start with the last values from before it. A restart does not use a login, unless the next planned one is due.
 - If Orange refuses the password, automatic logins stop until you enter a new one.
 - Orange uses bot protection. If it refuses Home Assistant, the integration waits 12 hours before it tries again. It does not try to get around the protection.

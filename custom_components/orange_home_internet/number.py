@@ -80,11 +80,6 @@ class OrangeNumber(OrangeEntity, NumberEntity):
     entity_description: OrangeNumberDescription
 
     @property
-    def available(self) -> bool:
-        """Return True, because a setting does not come from Orange."""
-        return True
-
-    @property
     def native_value(self) -> float:
         """Return the setting."""
         return self.entity_description.value(self.coordinator)
